@@ -1,9 +1,8 @@
-FROM php:8.3-cli
+FROM php:8.3-apache
 
 RUN apt-get update && apt-get install -y \
     git \
     unzip \
-    zip \
     curl \
     libzip-dev \
     libpng-dev \
@@ -22,9 +21,15 @@ COPY . .
 
 RUN composer install --no-dev --optimize-autoloader
 
-RUN if [ -f package.json ]; then npm install && npm run build; fi
+RUN if [ -f package.json ]; then npm ci && npm run build; fi
 
 RUN chmod -R 775 storage bootstrap/cache
 
-EXPOSE 8080
-CMD ["sh", "-c", "php -S 0.0.0.0:${PORT:-8080} -t public"]
+RUN a2enmod rewrite
+
+RUN sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/public|g' /etc/apache2/sites-available/000-default.conf && \
+    sed -i '/<\/VirtualHost>/i\\t<Directory /var/www/public>\n\t\tOptions Indexes FollowSymLinks\n\t\tAllowOverride All\n\t\tRequire all granted\n\t</Directory>' /etc/apache2/sites-available/000-default.conf
+
+EXPOSE 80
+
+CMD ["apache2-foreground"]
