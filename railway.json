@@ -4,7 +4,7 @@
     "buildCommand": "composer install --no-dev --optimize-autoloader && npm ci && npm run build"
   },
   "deploy": {
-    "startCommand": "php artisan serve --host=0.0.0.0 --port=${PORT}",
+    "startCommand": "php -S 0.0.0.0:${PORT:-8080} -t public",
     "healthcheckPath": "/",
     "restartPolicyType": "ON_FAILURE"
   }
